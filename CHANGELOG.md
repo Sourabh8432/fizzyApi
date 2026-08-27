@@ -14,3 +14,9 @@
 ## [0.0.3] - 2025-05-19
 ### Added
 - Fixed bugs in `fizzy_api`.
+
+## [0.0.4] - 2025-05-20
+### Added
+- Added `baseUrl`, `defaultHeaders`, `customResponseHandler`, and `customErrorHandler` to `initializeFizzyApi` to allow for global configurations.
+- Made `BuildContext` optional across all API methods. If not provided, it falls back to the globally initialized `navigatorKey.currentContext`.
+- Fixed an issue where the `showDebug` flag wasn't properly passed to the Dio Interceptor, resolving missing debug logs.

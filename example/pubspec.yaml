@@ -12,7 +12,7 @@ dependencies:
   flutter:
     sdk: flutter
   fizzy_api:
-    path: C:\Users\Sourabh\StudioProjects\fizzy_api
+    path: ../
 
 dev_dependencies:
   flutter_test:

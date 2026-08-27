@@ -7,14 +7,14 @@ class ModernOrbitLoader extends StatefulWidget {
   final Duration duration;
 
   const ModernOrbitLoader({
-    Key? key,
+    super.key,
     this.size = 80.0,
     this.color = Colors.blueAccent,
     this.duration = const Duration(seconds: 2),
-  }) : super(key: key);
+  });
 
   @override
-  _ModernOrbitLoaderState createState() => _ModernOrbitLoaderState();
+  State<ModernOrbitLoader> createState() => _ModernOrbitLoaderState();
 }
 
 class _ModernOrbitLoaderState extends State<ModernOrbitLoader>
