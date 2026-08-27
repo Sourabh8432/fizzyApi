@@ -10,11 +10,26 @@ NetworkApiService? _instance;
 
 /// Accessor for the singleton instance
 NetworkApiService get fizzyApi {
-  assert(_instance != null, 'Fizzy API not initialized. Call initializeFizzyApi() first.');
+  assert(
+    _instance != null,
+    'Fizzy API not initialized. Call initializeFizzyApi() first.',
+  );
   return _instance!;
 }
 
 /// Call this once during app startup (typically in `main()` or inside your root widget)
-void initializeFizzyApi({required GlobalKey<NavigatorState> navigatorKey}) {
-  _instance ??= NetworkApiService(navigatorKey: navigatorKey);
+void initializeFizzyApi({
+  required GlobalKey<NavigatorState> navigatorKey,
+  String? baseUrl,
+  Map<String, dynamic>? defaultHeaders,
+  dynamic Function(Response response)? customResponseHandler,
+  void Function(DioException e)? customErrorHandler,
+}) {
+  _instance ??= NetworkApiService(
+    navigatorKey: navigatorKey,
+    baseUrl: baseUrl,
+    defaultHeaders: defaultHeaders,
+    customResponseHandler: customResponseHandler,
+    customErrorHandler: customErrorHandler,
+  );
 }

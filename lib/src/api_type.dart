@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:developer';
 import 'dart:io';
-import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -23,50 +22,58 @@ class NetworkApiService implements BaseApiServices {
   // Constructor to initialize Dio and set up interceptors.
   NetworkApiService({
     required this.navigatorKey,
+    String? baseUrl,
+    Map<String, dynamic>? defaultHeaders,
     this.customResponseHandler,
     this.customErrorHandler,
   }) : _dio = Dio(
           BaseOptions(
-            connectTimeout:
-                const Duration(seconds: 20), // Max time to establish connection
-            receiveTimeout:
-                const Duration(seconds: 20), // Max time to receive response
+            baseUrl: baseUrl ?? '', // Base URL for all requests
+            headers: defaultHeaders, // Default headers for all requests
+            connectTimeout: const Duration(
+              seconds: 20,
+            ), // Max time to establish connection
+            receiveTimeout: const Duration(
+              seconds: 20,
+            ), // Max time to receive response
             contentType: Headers.jsonContentType, // Default content type
             responseType: ResponseType.json, // Expect JSON response
           ),
         ) {
     // Adding interceptors for logging and global request/response/error handling.
-    _dio.interceptors.add(InterceptorsWrapper(
-      onRequest: (options, handler) {
-        // Step 1: Log request details if debugging is enabled.
-        if (_shouldDebug(options)) {
-          _logRequest(options);
-        }
-        handler.next(options); // Pass to next interceptor or execute request
-      },
-      onResponse: (response, handler) {
-        // Step 2: Log response if debugging is enabled.
-        if (_shouldDebug(response.requestOptions)) {
-          _logResponse(response);
-        }
-        handler.next(response); // Pass to next interceptor or return response
-      },
-      onError: (e, handler) {
-        // Step 3: Log error details if debugging is enabled.
-        if (_shouldDebug(e.requestOptions)) {
-          _logError(e);
-        }
-        handler.next(e); // Pass to error handler
-      },
-    ));
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          // Step 1: Log request details if debugging is enabled.
+          if (_shouldDebug(options)) {
+            _logRequest(options);
+          }
+          handler.next(options); // Pass to next interceptor or execute request
+        },
+        onResponse: (response, handler) {
+          // Step 2: Log response if debugging is enabled.
+          if (_shouldDebug(response.requestOptions)) {
+            _logResponse(response);
+          }
+          handler.next(response); // Pass to next interceptor or return response
+        },
+        onError: (e, handler) {
+          // Step 3: Log error details if debugging is enabled.
+          if (_shouldDebug(e.requestOptions)) {
+            _logError(e);
+          }
+          handler.next(e); // Pass to error handler
+        },
+      ),
+    );
   }
   // MARK: - Public Methods
 
   @override
   Future<dynamic> getApi(
     String url, {
-    required BuildContext
-        context, // Required context for showing loader or error dialogs
+    BuildContext?
+        context, // Optional context for showing loader or error dialogs
     Map<String, dynamic>? headers, // Optional headers to include in the request
     Map<String, dynamic>?
         queryParameters, // Optional query parameters for GET request
@@ -89,11 +96,17 @@ class NetworkApiService implements BaseApiServices {
         url,
         queryParameters:
             queryParameters, // Attach query parameters to GET request
-        options: _buildOptions(headers, options, responseType,
-            showDebug), // Build options including headers, type, etc.
+        options: _buildOptions(
+          headers,
+          options,
+          responseType,
+          showDebug,
+        ), // Build options including headers, type, etc.
       ),
-      context,
-      showLoader || customLoader != null, // Show loader if flag is true or a custom loader is provided
+      context ?? navigatorKey.currentContext,
+      showLoader ||
+          customLoader !=
+              null, // Show loader if flag is true or a custom loader is provided
       loaderColor,
       loaderSize,
       customLoader,
@@ -105,7 +118,7 @@ class NetworkApiService implements BaseApiServices {
   @override
   Future<dynamic> postApi(
     String url, {
-    required BuildContext context, // Required for showing loader or UI messages
+    BuildContext? context, // Optional for showing loader or UI messages
     Map<String, dynamic>? body, // The request body to send in the POST call
     bool multipart =
         false, // Flag to indicate if the request includes files (multipart/form-data)
@@ -129,7 +142,7 @@ class NetworkApiService implements BaseApiServices {
     return _sendDataRequest(
       method: 'POST', // Sets HTTP method to POST
       url: url,
-      context: context,
+      context: context ?? navigatorKey.currentContext,
       body: body,
       multipart: multipart,
       headers: headers,
@@ -149,7 +162,7 @@ class NetworkApiService implements BaseApiServices {
   @override
   Future<dynamic> putApi(
     String url, {
-    required BuildContext context, // Required for loader and UI interaction
+    BuildContext? context, // Optional for loader and UI interaction
     Map<String, dynamic>? body, // Request body to send in PUT request
     bool multipart =
         false, // Indicates if request should be multipart/form-data
@@ -176,8 +189,9 @@ class NetworkApiService implements BaseApiServices {
       multipart: multipart,
       headers: headers,
       queryParameters: queryParameters,
-      options: (options ?? Options())
-          .copyWith(method: 'PUT'), // Override method to PUT
+      options: (options ?? Options()).copyWith(
+        method: 'PUT',
+      ), // Override method to PUT
       responseType: responseType,
       onResponse: onResponse,
       onError: onError,
@@ -192,7 +206,7 @@ class NetworkApiService implements BaseApiServices {
   @override
   Future<dynamic> patchApi(
     String url, {
-    required BuildContext context, // Context for showing loader or dialogs
+    BuildContext? context, // Context for showing loader or dialogs
     Map<String, dynamic>? body, // Request payload for PATCH
     bool multipart = false, // Flag for multipart/form-data support
     Map<String, dynamic>? headers, // Optional headers
@@ -217,8 +231,9 @@ class NetworkApiService implements BaseApiServices {
       multipart: multipart,
       headers: headers,
       queryParameters: queryParameters,
-      options: (options ?? Options())
-          .copyWith(method: 'PATCH'), // Override HTTP method to PATCH
+      options: (options ?? Options()).copyWith(
+        method: 'PATCH',
+      ), // Override HTTP method to PATCH
       responseType: responseType,
       onResponse: onResponse,
       onError: onError,
@@ -233,7 +248,7 @@ class NetworkApiService implements BaseApiServices {
   @override
   Future<dynamic> deleteApi(
     String url, {
-    required BuildContext context, // Context used for loader, dialogs, etc.
+    BuildContext? context, // Context used for loader, dialogs, etc.
     Map<String, dynamic>?
         body, // Optional request body (some APIs support body in DELETE)
     Map<String, dynamic>? headers, // Optional headers for this request
@@ -257,10 +272,14 @@ class NetworkApiService implements BaseApiServices {
         url,
         data: body, // Send request body if provided
         queryParameters: queryParameters, // Attach query parameters
-        options: _buildOptions(headers, options, responseType,
-            showDebug), // Build request options including headers and debug flag
+        options: _buildOptions(
+          headers,
+          options,
+          responseType,
+          showDebug,
+        ), // Build request options including headers and debug flag
       ),
-      context,
+      context ?? navigatorKey.currentContext,
       showLoader ||
           customLoader !=
               null, // Show loader if enabled or custom loader is provided
@@ -277,7 +296,7 @@ class NetworkApiService implements BaseApiServices {
   Future<dynamic> _sendDataRequest({
     required String method, // HTTP method: POST, PUT, PATCH, etc.
     required String url, // Endpoint URL
-    required BuildContext context, // Context for showing loaders/UI feedback
+    BuildContext? context, // Context for showing loaders/UI feedback
     Map<String, dynamic>? body, // Request body data
     bool multipart = false, // Whether to send as multipart/form-data
     Map<String, dynamic>? headers, // Optional headers map
@@ -297,7 +316,7 @@ class NetworkApiService implements BaseApiServices {
     final requestData = await _prepareRequestBody(body, multipart);
 
     // Check if context is still mounted (widget alive)
-    if (!context.mounted) return;
+    if (context != null && !context.mounted) return;
 
     // Wrap the actual Dio request in a helper to handle loader, errors, and response
     return _requestWrapper(
@@ -326,10 +345,10 @@ class NetworkApiService implements BaseApiServices {
     );
   }
 
-// Core wrapper that handles loader, error catching, and response handling
+  // Core wrapper that handles loader, error catching, and response handling
   Future<dynamic> _requestWrapper(
     Future<Response> Function() request, // Actual request function to execute
-    BuildContext context, // Context for loader
+    BuildContext? context, // Context for loader
     bool showLoader, // Whether to show loader
     Color loaderColor,
     double loaderSize,
@@ -337,7 +356,7 @@ class NetworkApiService implements BaseApiServices {
     dynamic Function(Response response)? onResponse, // Custom response handler
     void Function(DioException e)? onError, // Custom error handler
   ) async {
-    if (showLoader) {
+    if (showLoader && context != null) {
       // Show loader UI via controller
       ApiLoaderController().showLoader(
         context: context,
@@ -349,10 +368,11 @@ class NetworkApiService implements BaseApiServices {
 
     try {
       final response = await request(); // Execute the request
-      return (onResponse ??
-          _handleResponse)(response); // Use custom or default response handler
+      return (onResponse ?? customResponseHandler ?? _handleResponse)(
+        response,
+      ); // Use custom, global, or default response handler
     } on DioException catch (e) {
-      (onError ?? _handleError)(e); // Use custom or default error handler
+      (onError ?? customErrorHandler ?? _handleError)(e); // Use custom, global, or default error handler
       rethrow;
     } finally {
       if (showLoader) {
@@ -361,9 +381,11 @@ class NetworkApiService implements BaseApiServices {
     }
   }
 
-// Prepares request body: converts map to FormData if multipart, else returns body as is
+  // Prepares request body: converts map to FormData if multipart, else returns body as is
   Future<dynamic> _prepareRequestBody(
-      Map<String, dynamic>? body, bool multipart) async {
+    Map<String, dynamic>? body,
+    bool multipart,
+  ) async {
     if (body == null || body.isEmpty) return null; // No body to send
     if (!multipart) return body; // Not multipart, return as is
 
@@ -372,8 +394,10 @@ class NetworkApiService implements BaseApiServices {
       final value = entry.value;
       if (value is String && value.contains('/') && File(value).existsSync()) {
         // If value is a file path string, create MultipartFile
-        formMap[entry.key] = await MultipartFile.fromFile(value,
-            filename: value.split('/').last);
+        formMap[entry.key] = await MultipartFile.fromFile(
+          value,
+          filename: value.split('/').last,
+        );
       } else {
         formMap[entry.key] = value; // Otherwise, add normally
       }
@@ -381,26 +405,25 @@ class NetworkApiService implements BaseApiServices {
     return FormData.fromMap(formMap); // Return FormData for multipart
   }
 
-// Builds Dio Options by merging headers, base options, responseType, and debug flags
+  // Builds Dio Options by merging headers, base options, responseType, and debug flags
   Options _buildOptions(
-      Map<String, dynamic>? headers,
-      Options? userOptions,
-      ResponseType? responseType,
-      bool showDebug,
-      ) {
+    Map<String, dynamic>? headers,
+    Options? userOptions,
+    ResponseType? responseType,
+    bool showDebug,
+  ) {
     return Options(
       method: userOptions?.method,
       sendTimeout: userOptions?.sendTimeout,
       receiveTimeout: userOptions?.receiveTimeout,
-      extra: userOptions?.extra,
-      headers: {
-        ...?userOptions?.headers,
-        ...?headers,
-      },
-      responseType: userOptions?.responseType ?? responseType ?? ResponseType.json,
+      extra: {...?userOptions?.extra, 'showDebug': showDebug},
+      headers: {...?userOptions?.headers, ...?headers},
+      responseType:
+          userOptions?.responseType ?? responseType ?? ResponseType.json,
       contentType: userOptions?.contentType,
       validateStatus: userOptions?.validateStatus,
-      receiveDataWhenStatusError: userOptions?.receiveDataWhenStatusError ?? true,
+      receiveDataWhenStatusError:
+          userOptions?.receiveDataWhenStatusError ?? true,
       followRedirects: userOptions?.followRedirects ?? true,
       maxRedirects: userOptions?.maxRedirects ?? 5,
       requestEncoder: userOptions?.requestEncoder,
@@ -409,12 +432,11 @@ class NetworkApiService implements BaseApiServices {
     );
   }
 
-
-// Checks if debugging should be done based on request options and debug mode
+  // Checks if debugging should be done based on request options and debug mode
   bool _shouldDebug(RequestOptions options) =>
       options.extra['showDebug'] == true && kDebugMode;
 
-// Logs request details for debugging
+  // Logs request details for debugging
   void _logRequest(RequestOptions options) {
     if (kDebugMode) {
       print("➡️ REQUEST to ${options.uri}");
@@ -423,16 +445,17 @@ class NetworkApiService implements BaseApiServices {
     }
   }
 
-// Logs response details for debugging
+  // Logs response details for debugging
   void _logResponse(Response response) {
     if (kDebugMode) {
       print(
-          "✅ RESPONSE: ${response.statusCode} ${response.requestOptions.uri}");
+        "✅ RESPONSE: ${response.statusCode} ${response.requestOptions.uri}",
+      );
       print("Data: ${response.data}");
     }
   }
 
-// Logs error details for debugging
+  // Logs error details for debugging
   void _logError(DioException e) {
     if (kDebugMode) {
       print("❌ ERROR: ${e.message} | URL: ${e.requestOptions.uri}");
@@ -446,10 +469,10 @@ class NetworkApiService implements BaseApiServices {
     }
   }
 
-// Default response handler that returns response data
+  // Default response handler that returns response data
   dynamic _handleResponse(Response response) => response.data;
 
-// Default error handler that throws custom exceptions based on DioException type
+  // Default error handler that throws custom exceptions based on DioException type
   Never _handleError(DioException error) {
     final data = error.response?.data;
     switch (error.type) {
@@ -480,16 +503,19 @@ class NetworkApiService implements BaseApiServices {
     }
   }
 
-// Show loader using ApiLoaderController (example method, depends on your implementation)
+  // Show loader using ApiLoaderController (example method, depends on your implementation)
   @override
   void showLoader({
     Color? color,
     double? size,
     Widget? customLoader,
-    required BuildContext context,
+    BuildContext? context,
   }) {
+    final BuildContext? loaderContext = context ?? navigatorKey.currentContext;
+    if (loaderContext == null) return;
+
     ApiLoaderController().showLoader(
-      context: context,
+      context: loaderContext,
       color: color ?? Colors.blue,
       size: size ?? 40,
       customLoader: customLoader,

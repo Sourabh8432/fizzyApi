@@ -25,9 +25,9 @@ Easily perform GET, POST, PUT, PATCH, DELETE requests with built-in error handli
 ```dart
 /// Parameters:
 /// 
-/// - [url] (required): The endpoint to call.
+/// - [url] (required): The endpoint to call. (Can be just the path if `baseUrl` is set during initialization).
 ///
-/// - [context] (required): Used to show a loader or other UI feedback. Must be provided when [showLoader] is true.
+/// - [context]: Optional. Used to show a loader or other UI feedback. If not provided, it falls back to the context from `navigatorKey`.
 ///
 /// - [body]: The request payload to send (for POST, PUT, PATCH).
 ///
@@ -70,12 +70,24 @@ To enable navigation-based features such as displaying a loader or handling erro
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 void main() {
-  initializeFizzyApi(navigatorKey: navigatorKey);
+  // Initialize with optional Base URL, Headers, and Error Handlers
+  initializeFizzyApi(
+    navigatorKey: navigatorKey,
+    baseUrl: 'https://api.example.com/',
+    defaultHeaders: {
+      'Authorization': 'Bearer YOUR_TOKEN',
+    },
+    customErrorHandler: (DioException e) {
+      if (e.response?.statusCode == 401) {
+        // Handle global unauthorized state
+      }
+    },
+  );
   runApp(const MyApp());
 }
 ```
 
-This setup is essential for fizzy_api to properly handle UI-based interactions across your app.
+This setup is essential for `fizzy_api` to properly handle UI-based interactions and global configurations across your app. Because `navigatorKey` is provided, `context` is now entirely **optional** when making API calls.
 
 ---
 
@@ -87,8 +99,7 @@ Make a GET request easily with optional loader display and typed response handli
 
 ```dart
 fizzyApi.getApi(
-'https://example.com/api/data',
-context: context,
+'/api/data', // Uses baseUrl if provided
 showLoader: true,
 onResponse: (res) => ApiResponse.success(res.data),
 );
@@ -100,9 +111,8 @@ Send POST requests with data, loader support, and unified response handling.
 
 ```dart
 fizzyApi.postApi(
-'https://example.com/api/login',
-data: {'email': 'test@example.com', 'password': '123456'},
-context: context,
+'/api/login',
+body: {'email': 'test@example.com', 'password': '123456'},
 showLoader: true,
 onResponse: (res) => ApiResponse.success(res.data),
 );
@@ -117,8 +127,7 @@ Easily upload files using multipart form data. Ideal for image or document uploa
 ```dart
 fizzyApi.postApi(
 'upload',
-data: {'name': 'test', 'image': File('path/to/image.png')},
-context: context,
+body: {'name': 'test', 'image': File('path/to/image.png').path},
 multipart: true,
 onResponse: (res) => ApiResponse.success(res.data),
 );
@@ -131,8 +140,7 @@ Update a complete resource using the PUT method. Perfect for replacing existing 
 ```dart
 fizzyApi.putApi(
 'user/1',
-data: {'name': 'New Name'},
-context: context,
+body: {'name': 'New Name'},
 onResponse: (res) => ApiResponse.success(res.data),
 );
 ```
@@ -144,8 +152,7 @@ Modify part of a resource using the PATCH method. Great for status updates or pa
 ```dart
 fizzyApi.patchApi(
 'user/1',
-data: {'status': 'active'},
-context: context,
+body: {'status': 'active'},
 onResponse: (res) => ApiResponse.success(res.data),
 );
 ```
@@ -157,7 +164,6 @@ Delete a resource by ID or endpoint with a clean and simple call.
 ```dart
 fizzyApi.deleteApi(
 'user/1',
-context: context,
 onResponse: (res) => ApiResponse.success(res.data),
 );
 ```

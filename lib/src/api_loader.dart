@@ -21,7 +21,7 @@ class ApiLoaderController {
       builder: (_) => Stack(
         children: [
           ModalBarrier(
-            color: Colors.black.withOpacity(0.3),
+            color: Colors.black.withAlpha(76),
           ),
 
           Center(
